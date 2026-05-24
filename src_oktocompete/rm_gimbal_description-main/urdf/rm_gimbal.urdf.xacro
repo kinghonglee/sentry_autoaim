@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<robot name="rm_gimbal"
+  xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- 雷达参数 (相对于云台gimbal_link的安装位置) -->
+  <xacro:arg name="livox_xyz" default="0.0 -0.16 0.14" />
+  <xacro:arg name="livox_rpy" default="3.14159 0 0" />
+
+  <!-- 相机参数 -->
+  <xacro:arg name="camera_xyz" default="0.0693 0 0.0763" />
+  <xacro:arg name="camera_rpy" default="0 0 0" />
+
+  <!-- ========== 根坐标系：odom ========== -->
+  <link name="odom" />
+
+  <!-- ========== base_link（底盘中心）========== -->
+  <!-- 注意：虽然底盘跟随云台，但保留base_link用于兼容性 -->
+  <!-- FAST_LIO和rm_unified_serial都依赖这个坐标系 -->
+  <link name="base_link" />
+
+  <joint name="odom_to_base_link" type="fixed">
+    <parent link="odom" />
+    <child link="base_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- ========== 云台坐标系 ========== -->
+  <!-- gimbal_link的姿态由rm_unified_serial动态发布 (base_link -> gimbal_link) -->
+  <link name="gimbal_link" />
+
+  <joint name="base_to_gimbal" type="fixed">
+    <parent link="base_link" />
+    <child link="gimbal_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- ========== 雷达（包含内置IMU）========== -->
+  <link name="livox_frame">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.05"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 1.0 1" />
+      </material>
+    </visual>
+  </link>
+
+  <joint name="livox_joint" type="fixed">
+    <origin xyz="$(arg livox_xyz)" rpy="$(arg livox_rpy)" />
+    <parent link="gimbal_link" />
+    <child link="livox_frame" />
+  </joint>
+
+  <!-- ========== 相机 ========== -->
+  <link name="camera_link" />
+
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="$(arg camera_xyz)" rpy="$(arg camera_rpy)" />
+    <parent link="gimbal_link" />
+    <child link="camera_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+
+  <link name="camera_optical_frame" />
+
+  <joint name="camera_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
+    <parent link="camera_link" />
+    <child link="camera_optical_frame" />
+  </joint>
+
+</robot>

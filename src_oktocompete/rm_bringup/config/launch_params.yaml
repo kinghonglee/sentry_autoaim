@@ -1,0 +1,23 @@
+camera: hik
+
+# 简化后的坐标参数（以云台为中心，移除底盘相关参数）
+# 注意：IMU内置在雷达中，不需要单独配置
+
+# 雷达相对于云台的安装位置
+# 根据实际安装：雷达在云台左侧，绕X轴旋转180度安装
+gimbal2livox:
+  xyz: "\"0.0 -0.16 0.14\""
+  rpy: "\"3.14159 0.0 0.0\""
+
+# 相机相对于云台的安装位置0.025 0.23 0.11
+gimbal2camera:
+  xyz: "\"0.0693 0 0.0763\""
+  rpy: "\"0  0.0  0.0\""
+
+# 日志级别配置
+aim_detector_log_level: info
+aim_tracker_log_level: info
+buff_detector_log_level: info
+buff_tracker_log_level: info
+serial_log_level: info
+auto_record_log_level: info

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<robot name="rm_gimbal"
+  xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- ========== 雷达参数（相对于云台gimbal_yaw的安装位置）========== -->
+  <xacro:arg name="livox_xyz" default="0.0 -0.16 0.14" />
+  <xacro:arg name="livox_rpy" default="3.14159 0 0" />
+
+  <!-- ========== 相机参数 ========== -->
+  <xacro:arg name="camera_xyz" default="0.0693 0 0.0763" />
+  <xacro:arg name="camera_rpy" default="0 0 0" />
+
+  <!-- ========== 统一后的 TF 树（对齐导航体系）==========
+       map → odom（small_gicp 发布）
+         └─ base_footprint（loam_interface/Point-LIO 发布，不由 URDF 定义）
+             └─ gimbal_yaw（rm_unified_serial 动态发布，不由 URDF 定义）
+                 ├─ front_mid360（静态：雷达）
+                 ├─ gimbal_pitch（静态：俯仰轴）
+                 │   └─ camera_link → camera_optical_frame（静态：相机）
+                 └─ gimbal_yaw_fake（fake_vel_transform 发布，导航用）
+
+       注意：odom→base_footprint 和 base_footprint→gimbal_yaw
+       不在此 URDF 中定义，由 loam_interface 和 rm_unified_serial 动态发布。
+       单独跑自瞄时需手动添加 odom→base_footprint 的静态 TF。
+  ========== -->
+
+  <!-- ========== gimbal_yaw（云台偏航帧）========== -->
+  <!-- 注意：base_footprint→gimbal_yaw 由 rm_unified_serial 动态发布 -->
+  <!-- 不在此定义 fixed joint，避免 TF 冲突 -->
+  <link name="gimbal_yaw" />
+
+  <!-- ========== gimbal_pitch（云台俯仰帧）========== -->
+  <!-- 如果相机实际装在 gimbal_yaw 上而非 gimbal_pitch 上 -->
+  <!-- 请将 camera_joint 的 parent 改为 gimbal_yaw -->
+  <link name="gimbal_pitch" />
+
+  <joint name="gimbal_yaw_to_pitch" type="fixed">
+    <parent link="gimbal_yaw" />
+    <child link="gimbal_pitch" />
+    <!-- TODO: 量实际机械尺寸，gimbal_yaw 到 gimbal_pitch 的高度偏移 -->
+    <origin xyz="0 0 0.15" rpy="0 0 0" />
+  </joint>
+
+  <!-- ========== 雷达（Livox Mid-360）========== -->
+  <link name="front_mid360">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.05"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 1.0 1" />
+      </material>
+    </visual>
+  </link>
+
+  <joint name="front_mid360_joint" type="fixed">
+    <origin xyz="$(arg livox_xyz)" rpy="$(arg livox_rpy)" />
+    <parent link="gimbal_yaw" />
+    <child link="front_mid360" />
+  </joint>
+
+  <!-- ========== 相机 ========== -->
+  <link name="camera_link" />
+
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="$(arg camera_xyz)" rpy="$(arg camera_rpy)" />
+    <parent link="gimbal_pitch" />
+    <child link="camera_link" />
+  </joint>
+
+  <link name="camera_optical_frame" />
+
+  <joint name="camera_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
+    <parent link="camera_link" />
+    <child link="camera_optical_frame" />
+  </joint>
+
+</robot>

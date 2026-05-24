@@ -1,0 +1,7 @@
+/hik_camera:
+  ros__parameters:
+    camera_name: narrow_stereo
+    # exposure_time 和 gain 由相机驱动自动设置
+    # 如需手动设置，请确保值在相机支持的范围内
+    exposure_time: 6000
+    gain: 32.0
